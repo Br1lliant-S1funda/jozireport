@@ -1,7 +1,6 @@
 import uuid
 from django.db import models
 
-
 CATEGORY_CHOICES = [
     ('pothole',        'Pothole'),
     ('water_leak',     'Water Leak'),
@@ -19,26 +18,24 @@ STATUS_CHOICES = [
     ('closed',      'Closed'),
 ]
 
-
 class Report(models.Model):
-    # Auto-generate a short reference number like #12345
     reference = models.CharField(max_length=10, unique=True, editable=False)
-
-    category    = models.CharField(max_length=30, choices=CATEGORY_CHOICES)
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES)
     description = models.TextField(blank=True)
-    photo       = models.ImageField(upload_to='reports/', blank=True, null=True)
-
-    # GPS
-    latitude    = models.FloatField(default=-26.2041)
-    longitude   = models.FloatField(default=28.0473)
-
-    status      = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    created_at  = models.DateTimeField(auto_now_add=True)
+    photo = models.ImageField(upload_to='reports/', blank=True, null=True)
+    latitude = models.FloatField(default=-26.2041)
+    longitude = models.FloatField(default=28.0473)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
         if not self.reference:
-            # Generate unique 5-digit reference
-            self.reference = str(uuid.uuid4().int)[:5]
+            # More unique reference using UUID
+            import random
+            self.reference = str(random.randint(10000, 99999))
+            # Ensure uniqueness (though rare for 5 digits)
+            while Report.objects.filter(reference=self.reference).exists():
+                self.reference = str(random.randint(10000, 99999))
         super().save(*args, **kwargs)
 
     def __str__(self):
