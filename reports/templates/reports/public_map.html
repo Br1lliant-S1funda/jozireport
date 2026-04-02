@@ -1,0 +1,91 @@
+<!-- reports/templates/reports/public_map.html -->
+{% extends 'reports/base.html' %}
+
+{% block page_title %}Public Issue Map{% endblock %}
+{% block nav_map %}active{% endblock %}
+
+{% block content %}
+<style>
+  #public-map { height: 480px; width: 100%; }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .principle-note {
+    background: #E8EAF6;
+    border-left: 4px solid #3949AB;
+    margin: 10px 16px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #3949AB;
+    font-weight: 600;
+    border-radius: 0 6px 6px 0;
+  }
+</style>
+
+<div class="principle-note">
+  📌 <b>Visibility</b> – Community can see all reported issues on the live map &nbsp;|&nbsp;
+  📌 <b>Exploring</b> – Browse issues by area (interaction type from assignment)
+</div>
+
+<div id="public-map"></div>
+
+<div class="legend">
+  <span><span class="legend-dot" style="background:#43A047"></span> Open / In Progress</span>
+  <span><span class="legend-dot" style="background:#ef5350"></span> Closed / Completed</span>
+  <span><span class="legend-dot" style="background:#29B6F6"></span> Pending</span>
+</div>
+
+<script>
+const markers = {{ markers_json|safe }};
+
+const map = L.map('public-map', { attributionControl: false })
+             .setView([-26.2041, 28.0473], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+const colorMap = {
+  'Completed': '#43A047',
+  'Closed':    '#ef5350',
+  'Open':      '#43A047',
+  'In Progress':'#ff5252',
+  'Pending':   '#29B6F6',
+};
+
+markers.forEach(function(m) {
+  const color = colorMap[m.status] || '#888';
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="
+      width:14px; height:14px; border-radius:50%;
+      background:${color}; border:2px solid #fff;
+      box-shadow:0 1px 5px rgba(0,0,0,.4)">
+    </div>`,
+    iconSize: [14,14], iconAnchor: [7,7]
+  });
+
+  L.marker([m.lat, m.lng], { icon })
+   .addTo(map)
+   .bindPopup(`
+     <b>Report #${m.ref}</b><br>
+     ${m.category}<br>
+     <span style="color:${color}; font-weight:700">${m.status}</span>
+   `);
+});
+</script>
+{% endblock %}

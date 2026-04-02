@@ -1,0 +1,190 @@
+<!-- reports/templates/reports/base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JoziReport</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 10px 60px;
+    }
+
+    /* ── Phone shell ── */
+    .phone {
+      width: 375px;
+      background: #fff;
+      border-radius: 36px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.18);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 720px;
+    }
+
+    /* ── Status bar ── */
+    .status-bar {
+      background: #1565C0;
+      color: #fff;
+      font-size: 11px;
+      padding: 5px 20px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ── App bar ── */
+    .app-bar {
+      background: #1565C0;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-bar .logo { font-size: 20px; font-weight: 800; }
+    .app-bar .logo span { color: #90CAF9; }
+    .app-bar .bar-title { font-size: 16px; font-weight: 700; flex: 1; }
+    .app-bar a { color: #fff; text-decoration: none; font-size: 13px; opacity: .85; }
+
+    /* ── Messages (Django flash) ── */
+    .messages { padding: 10px 16px 0; }
+    .msg-success {
+      background: #E8F5E9;
+      border-left: 4px solid #43A047;
+      color: #2E7D32;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .msg-error {
+      background: #FFEBEE;
+      border-left: 4px solid #ef5350;
+      color: #c62828;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    /* ── Screen body ── */
+    .screen-body { flex: 1; overflow-y: auto; }
+
+    /* ── Bottom nav ── */
+    .bottom-nav {
+      background: #fff;
+      border-top: 1px solid #e8e8e8;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 14px;
+      flex-shrink: 0;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #999;
+      font-size: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 10px;
+      transition: background .15s;
+    }
+    .nav-item:hover { background: #f0f4ff; }
+    .nav-item.active { color: #1565C0; }
+    .nav-item .ni { font-size: 20px; }
+    .nav-item.add-btn .ni {
+      background: #1565C0;
+      color: #fff;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-pending     { background: #29B6F6; color: #fff; }
+    .badge-in_progress { background: #ff5252; color: #fff; }
+    .badge-in-progress { background: #ff5252; color: #fff; }
+    .badge-completed   { background: #43A047; color: #fff; }
+    .badge-open        { background: #43A047; color: #fff; }
+    .badge-closed      { background: #ef5350; color: #fff; }
+  </style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <span>▲▲▲ 📶 🔋</span>
+  </div>
+
+  <!-- App bar -->
+  <div class="app-bar">
+    <span class="logo">Jozi<span>Report</span></span>
+    <span class="bar-title">{% block page_title %}{% endblock %}</span>
+    <a href="{% url 'my_reports' %}">My Reports</a>
+  </div>
+
+  <!-- Flash messages -->
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="{% if message.tags == 'error' %}msg-error{% else %}msg-success{% endif %}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Page content -->
+  <div class="screen-body">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Bottom navigation -->
+  <nav class="bottom-nav">
+    <a href="{% url 'my_reports' %}"   class="nav-item {% block nav_reports %}{% endblock %}">
+      <span class="ni">🏠</span>Reports
+    </a>
+    <a href="#" class="nav-item">
+      <span class="ni">🔔</span>Alerts
+    </a>
+    <a href="{% url 'submit_report' %}" class="nav-item add-btn {% block nav_submit %}{% endblock %}">
+      <span class="ni">+</span>
+    </a>
+    <a href="{% url 'public_map' %}"   class="nav-item {% block nav_map %}{% endblock %}">
+      <span class="ni">🗺️</span>Map
+    </a>
+    <a href="#" class="nav-item">
+      <span class="ni">👤</span>Profile
+    </a>
+  </nav>
+
+</div><!-- /phone -->
+</body>
+</html>

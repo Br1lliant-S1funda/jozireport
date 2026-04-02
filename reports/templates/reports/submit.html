@@ -1,0 +1,240 @@
+<!-- reports/templates/reports/submit.html -->
+{% extends 'reports/base.html' %}
+
+{% block page_title %}Report New Issue{% endblock %}
+{% block nav_submit %}active{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Map ── */
+  #report-map { height: 180px; width: 100%; }
+
+  /* ── GPS button ── */
+  .gps-btn {
+    width: calc(100% - 32px);
+    margin: 10px 16px;
+    padding: 11px;
+    border: 1.5px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    text-align: center;
+    display: block;
+  }
+  .gps-btn:hover { border-color: #1565C0; color: #1565C0; }
+
+  /* ── Category grid ── */
+  .categories {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 16px;
+    margin-bottom: 12px;
+  }
+  .cat-card {
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: #fff;
+  }
+  .cat-card:hover { border-color: #1565C0; background: #E3F2FD; }
+  .cat-card input[type=radio] { display: none; }
+  .cat-card.selected { border-color: #1565C0; background: #E3F2FD; }
+  .cat-icon { font-size: 28px; margin-bottom: 4px; }
+  .cat-name { font-size: 13px; font-weight: 600; color: #333; }
+
+  /* ── Category dropdown (matches Image 3 exactly) ── */
+  .form-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #333;
+    display: block;
+    margin: 0 16px 4px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .form-select, .form-input, .form-textarea {
+    width: calc(100% - 32px);
+    margin: 0 16px 12px;
+    display: block;
+    padding: 10px 12px;
+    border: 1.5px solid #ccc;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+  }
+  .form-select:focus, .form-input:focus, .form-textarea:focus {
+    outline: none; border-color: #1565C0;
+  }
+  .form-textarea { height: 70px; resize: none; }
+
+  /* ── Photo row ── */
+  .photo-row {
+    display: flex;
+    align-items: center;
+  }
+  .photo-row .form-select { margin: 0; flex: 1; }
+
+  .gps-row {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px 12px;
+  }
+  .gps-row input {
+    width: calc(50% - 4px);
+    padding: 10px 12px;
+    border: 1.5px solid #ccc;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .submit-btn {
+    margin: 8px 16px 16px;
+    width: calc(100% - 32px);
+    border: none;
+    background: #43A047;
+    color: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .submit-btn:hover { background: #388E3C; }
+
+  .principle-note {
+    background: #E8EAF6;
+    border-left: 4px solid #3949AB;
+    margin: 10px 16px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #3949AB;
+    font-weight: 600;
+    border-radius: 0 6px 6px 0;
+  }
+</style>
+
+<form method="POST" enctype="multipart/form-data" id="report-form">
+  {% csrf_token %}
+
+  <!-- Hidden GPS fields filled by JS -->
+  <input type="hidden" name="latitude"  id="lat-input"  value="-26.2041">
+  <input type="hidden" name="longitude" id="lng-input"  value="28.0473">
+
+  <!-- ① Leaflet Map -->
+  <div id="report-map"></div>
+
+  <!-- GPS button -->
+  <button type="button" class="gps-btn" onclick="useGPS()">
+    Use current GPS location
+  </button>
+
+  <div class="principle-note">
+    Drag the pin to the exact issue point or use GPS.
+  </div>
+
+  <!-- ② Category cards (visual – matches sketch) -->
+  <div class="categories">
+    <div class="cat-card" onclick="selectCard(this, 'pothole')">
+      <div class="cat-icon">🕳️</div>
+      <div class="cat-name">Pothole</div>
+    </div>
+    <div class="cat-card" onclick="selectCard(this, 'water_leak')">
+      <div class="cat-icon">💧</div>
+      <div class="cat-name">Water Leak</div>
+    </div>
+    <div class="cat-card" onclick="selectCard(this, 'electricity')">
+      <div class="cat-icon">⚡</div>
+      <div class="cat-name">Electricity</div>
+    </div>
+    <div class="cat-card" onclick="selectCard(this, 'waste')">
+      <div class="cat-icon">🗑️</div>
+      <div class="cat-name">Waste</div>
+    </div>
+  </div>
+
+  <!-- ③ Category dropdown (matches Image 3 – the Django wireframe screenshot) -->
+  <label class="form-label">Category</label>
+  <select name="category_confirm" class="form-select">
+    <option value="">Select category</option>
+    <option value="pothole">Pothole</option>
+    <option value="water_leak">Water Leak</option>
+    <option value="electricity">Electricity</option>
+    <option value="waste">Waste</option>
+    <option value="graffiti">Graffiti</option>
+    <option value="illegal_dumping">Illegal Dumping</option>
+  </select>
+
+  <!-- ④ Description (matches Image 3) -->
+  <label class="form-label">Description</label>
+  <textarea name="description" class="form-textarea" placeholder="Describe the issue..."></textarea>
+
+  <!-- ⑤ Upload Photo (matches Image 3 label "Selest 1 image") -->
+  <label class="form-label">Upload Photo</label>
+  <div class="photo-row">
+    <input type="file" name="photo" class="form-select">
+  </div>
+
+  <!-- ⑥ GPS Coordinates (matches Image 3 "GPS Coordinates / Coomit") -->
+  <label class="form-label">GPS Coordinates</label>
+  <div class="gps-row">
+    <input type="text" id="lat-display" value="-26.2041" readonly>
+    <input type="text" id="lng-display" value="28.0473" readonly>
+  </div>
+
+  <!-- ⑦ Submit (large green button – matches both sketches) -->
+  <button type="submit" class="submit-btn">Submit</button>
+
+</form>
+
+<script>
+// ── Leaflet map with draggable pin ──────────────────────────────────────────
+const JHB = [-26.2041, 28.0473];
+const map = L.map('report-map', { zoomControl: false, attributionControl: false })
+             .setView(JHB, 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+const pin = L.marker(JHB, { draggable: true }).addTo(map);
+
+pin.on('dragend', function() {
+  const pos = pin.getLatLng();
+  setCoords(pos.lat.toFixed(5), pos.lng.toFixed(5));
+});
+
+function setCoords(lat, lng) {
+  document.getElementById('lat-input').value   = lat;
+  document.getElementById('lng-input').value   = lng;
+  document.getElementById('lat-display').value = lat;
+  document.getElementById('lng-display').value = lng;
+}
+
+// ── GPS button ──────────────────────────────────────────────────────────────
+function useGPS() {
+  if (!navigator.geolocation) { alert('GPS not supported'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    const lat = pos.coords.latitude.toFixed(5);
+    const lng = pos.coords.longitude.toFixed(5);
+    setCoords(lat, lng);
+    pin.setLatLng([lat, lng]);
+    map.setView([lat, lng], 14);
+  }, function() {
+    alert('Could not get location. Make sure GPS is enabled.');
+  });
+}
+
+// ── Category card selection ─────────────────────────────────────────────────
+function selectCard(el, value) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const dropdown = document.querySelector('select[name="category_confirm"]');
+  if (dropdown) dropdown.value = value;
+}
+</script>
+{% endblock %}
